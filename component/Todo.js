@@ -96,6 +96,7 @@ export class TodoList {
             this.#todos.push(todo);
             this.#listElement.prepend(todoElement.element);
             form.reset();
+            this.#onUpdate();
         }
     }
     
