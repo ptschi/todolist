@@ -6,6 +6,7 @@
  */
 
 import { createElement } from "../function/dom.js";
+import { cloneTemplate } from "../function/dom.js";
 
 
 export class TodoList {
@@ -27,6 +28,9 @@ export class TodoList {
      * @param {HTMLElement} element
      */
     appendTo(element) {
+        const template = cloneTemplate('todo-list-layout');
+        console.log("test")
+        element.append(template);
         this.#listElement = element.querySelector('.list-group')
         for (let todo of this.#todos) {
             const todoElement = new TodoListElement(todo);
@@ -36,6 +40,21 @@ export class TodoList {
             * element.querySelectorAll('.btn-group button').forEach(button => {
                 button.addEventListener('click', (e) => { this.#toggleFilter(e) })
             })
+        this.#listElement.addEventListener('remove', ({detail:todo}) => {
+            console.log("todo a supprimer ", todo);
+            this.#todos = this.#todos.filter(t => t !== todo);
+            console.log("nouvelle liste",this.#todos); ;
+            this.#onUpdate()
+        });
+
+        this.#listElement.addEventListener('toggle', ({detail:todo}) => {
+            console.log('update element');
+            todo.completed = !todo.completed;
+            this.#onUpdate()
+        });
+
+
+
     }
     /**
      * Change le filtre actif
@@ -46,15 +65,15 @@ export class TodoList {
         e.currentTarget.parentElement.querySelector('.active').classList.remove('active');
         e.currentTarget.classList.add('active');
         const filter = e.currentTarget.getAttribute('data-filter');
-        if (filter==='todo'){
+        if (filter === 'todo') {
             this.#listElement.classList.add('hide-completed')
             this.#listElement.classList.remove('hide-todo')
         }
-        else if (filter=== 'done') {
+        else if (filter === 'done') {
             this.#listElement.classList.remove('hide-completed')
             this.#listElement.classList.add('hide-todo')
         }
-        else if (filter=== 'all') {
+        else if (filter === 'all') {
             this.#listElement.classList.remove('hide-completed')
             this.#listElement.classList.remove('hide-todo')
         }
@@ -74,34 +93,46 @@ export class TodoList {
                 completed: false
             }
             const todoElement = new TodoListElement(todo);
+            this.#todos.push(todo);
             this.#listElement.prepend(todoElement.element);
             form.reset();
         }
     }
+    
+    #onUpdate(){
+    console.log("update storage with")
+    console.log(this.#todos)
+    localStorage.setItem('todos', JSON.stringify(this.#todos));
+    }
 }
 
 class TodoListElement {
-
+    /** */
+    #todo
     #element
     /**
      * @param {Todo} todo
      */
     constructor(todo) {
-        const li = createElement("li", { class: "todo list-group-item d-flex align-items-center" });
+        this.#todo=todo;
+        const template = cloneTemplate('todo-list-item');
+        const li = template.firstElementChild
+        //const li = createElement("li", { class: "todo list-group-item d-flex align-items-center" });
         this.#element = li;
-        const checkbox = createElement("input", {
-            class: "form-check-input", type: "checkbox",
-            id: `todo-${todo.id}`,
-            checked: todo.completed ? '' : null
-        });
-        const label = createElement("label", { class: "ms-2 form-check-label", for: `todo-${todo.id}` });
+        const checkbox = li.querySelector('input');
+        if (todo.completed) {
+            checkbox.setAttribute('checked', '');
+        }
+        console.log(checkbox)
+        const label = li.querySelector('label');
+        label.setAttribute('for', `todo-${todo.id}`);
         label.innerText = todo.title;
-        const button = createElement("label", { class: "ms-auto btn btn-danger btn-sm" });
+        const button = li.querySelector('button');
         button.innerHTML = `<i class="bi-trash"></i>`;
         button.addEventListener("click", (e) => this.remove(e));
         checkbox.addEventListener("change", (e) => this.toggle(e.currentTarget));
         this.toggle(checkbox);
-        li.append(checkbox, label, button);
+    
     }
 
     /**
@@ -118,8 +149,21 @@ class TodoListElement {
      */
     remove(e) {
         e.preventDefault();
+        const customEvent = new CustomEvent('remove', {
+            detail: this.#todo,
+            bubbles: true,
+            cancelable: true
+        })
+        this.#element.dispatchEvent(
+            customEvent
+        );
+        /* example stop the event 
+        if (customEvent.defaultPrevented) {
+            return;
+        }*/
         this.#element.remove();
     }
+
     /**
      *  Change l'état de la tâche
      * @param {HTMLInputElement} element 
@@ -130,5 +174,13 @@ class TodoListElement {
         } else {
             this.#element.classList.remove('is-completed')
         }
+        const customEvent = new CustomEvent('toggle', {
+            detail: this.#todo,
+            bubbles: true       })
+        this.#element.dispatchEvent(
+            customEvent
+        );
     }
+
+
 }

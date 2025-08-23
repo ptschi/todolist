@@ -13,3 +13,17 @@ export function createElement(type, attributs) {
     });
     return element;
 }
+
+/**
+ * Clone a template by its ID
+ * @param {string} id 
+ * @returns {DocumentFragment}
+ */
+
+export function cloneTemplate(id) {
+    const template = document.getElementById(id);
+    if (!template) {
+        throw new Error(`Template with id "${id}" not found`);
+    }
+    return template.content.cloneNode(true);
+}
